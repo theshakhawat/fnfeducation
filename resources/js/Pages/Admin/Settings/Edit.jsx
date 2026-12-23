@@ -1,21 +1,29 @@
 import { useForm } from '@inertiajs/react';
-import { Clock, Mail, Phone } from 'lucide-react';
+import { Clock, Mail, Phone, Plus, Trash2 } from 'lucide-react';
 import Button from '@/Components/Button';
 import Card, { CardBody, CardHeader } from '@/Components/Card';
-import { PhoneInput, TextInput, Toggle } from '@/Components/Form';
+import { InputError, PhoneInput, TextInput, Toggle } from '@/Components/Form';
 import PageHeader from '@/Components/PageHeader';
 import AdminLayout from '@/Layouts/AdminLayout';
 
-export default function SettingsEdit({ settings }) {
-    const { data, setData, put, processing, errors } = useForm({
+export default function SettingsEdit({ settings, maxExtraPhones }) {
+    const { data, setData, put, processing, errors, clearErrors } = useForm({
         topbar_enabled: settings.topbar_enabled,
         topbar_note: settings.topbar_note ?? '',
         topbar_note_url: settings.topbar_note_url ?? '',
         phone: settings.phone ?? '',
+        extra_phones: settings.extra_phones ?? [],
         email: settings.email ?? '',
         address: settings.address ?? '',
         office_hours: settings.office_hours ?? '',
     });
+
+    /** Row errors are keyed by position, so they are cleared whenever the list changes. */
+    const setExtraPhones = (phones) => {
+        const phoneErrors = Object.keys(errors).filter((key) => key.startsWith('extra_phones'));
+        if (phoneErrors.length) clearErrors(...phoneErrors);
+        setData('extra_phones', phones);
+    };
 
     const submit = (e) => {
         e.preventDefault();
@@ -83,7 +91,8 @@ export default function SettingsEdit({ settings }) {
                         <CardHeader title="Contact details" description="Used in the top bar, footer, About page and booking page." />
                         <CardBody className="grid gap-5 sm:grid-cols-2">
                             <PhoneInput
-                                label="Phone / WhatsApp"
+                                label="Main phone / WhatsApp"
+                                hint="Used in the top bar and for the WhatsApp button."
                                 value={data.phone}
                                 onChange={(phone) => setData('phone', phone)}
                                 error={errors.phone}
@@ -113,6 +122,43 @@ export default function SettingsEdit({ settings }) {
                                 hint="Also used for the map on the About page."
                                 required
                             />
+                            <div className="space-y-3 border-t border-slate-100 pt-5 sm:col-span-2">
+                                <div>
+                                    <p className="text-sm font-medium text-slate-700">More phone numbers</p>
+                                    <p className="mt-0.5 text-xs text-slate-500">Shown in the website footer under the main number. You can add up to {maxExtraPhones}.</p>
+                                </div>
+                                {data.extra_phones.map((phone, index) => (
+                                    <div key={index} className="flex items-start gap-2">
+                                        <PhoneInput
+                                            aria-label={`Extra phone number ${index + 1}`}
+                                            className="flex-1 sm:max-w-xs"
+                                            hint={null}
+                                            value={phone}
+                                            onChange={(value) => setExtraPhones(data.extra_phones.map((current, i) => (i === index ? value : current)))}
+                                            error={errors[`extra_phones.${index}`]}
+                                            required
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setExtraPhones(data.extra_phones.filter((_, i) => i !== index))}
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                            aria-label={`Remove extra phone number ${index + 1}`}
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                ))}
+                                <InputError message={errors.extra_phones} />
+                                {data.extra_phones.length < maxExtraPhones && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setExtraPhones([...data.extra_phones, ''])}
+                                        className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-800"
+                                    >
+                                        <Plus className="h-4 w-4" /> Add phone number
+                                    </button>
+                                )}
+                            </div>
                         </CardBody>
                     </Card>
                 </div>

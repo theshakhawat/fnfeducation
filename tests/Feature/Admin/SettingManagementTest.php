@@ -74,6 +74,34 @@ class SettingManagementTest extends TestCase
             ->where('site.office_hours', 'Sun – Thu, 9 AM – 6 PM'));
     }
 
+    public function test_admin_can_add_and_remove_more_phone_numbers(): void
+    {
+        $this->actingAs($this->admin)
+            ->put('/admin/settings', $this->validSettings(['extra_phones' => ['01811-223344', '01911 223344']]))
+            ->assertSessionHasNoErrors();
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('site.phone', '01711223344')
+            ->where('site.extra_phones', ['01811223344', '01911223344']));
+
+        $this->put('/admin/settings', $this->validSettings(['extra_phones' => []]))->assertSessionHasNoErrors();
+        $this->assertSame([], Setting::values()['extra_phones']);
+    }
+
+    public function test_more_phone_numbers_are_validated(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->put('/admin/settings', $this->validSettings(['extra_phones' => ['', '12345', '01711223344']]))
+            ->assertSessionHasErrors(['extra_phones.0', 'extra_phones.1', 'extra_phones.2']);
+        $this->put('/admin/settings', $this->validSettings(['extra_phones' => ['01811223344', '01811-223344']]))
+            ->assertSessionHasErrors('extra_phones.1');
+        $this->put('/admin/settings', $this->validSettings(['extra_phones' => array_map(fn (int $i): string => "0181122334{$i}", range(0, 5))]))
+            ->assertSessionHasErrors('extra_phones');
+
+        $this->assertDatabaseCount('settings', 0);
+    }
+
     public function test_contact_details_are_validated(): void
     {
         $this->actingAs($this->admin)

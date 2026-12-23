@@ -15,6 +15,7 @@ class SettingController extends Controller
     {
         return Inertia::render('Admin/Settings/Edit', [
             'settings' => Setting::shared(),
+            'maxExtraPhones' => Setting::MAX_EXTRA_PHONES,
         ]);
     }
 

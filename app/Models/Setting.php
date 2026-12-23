@@ -88,7 +88,12 @@ class Setting extends Model
      *
      * @var array<int, string>
      */
-    public const LISTS = ['hero_popular', 'home_sections'];
+    public const LISTS = ['extra_phones', 'hero_popular', 'home_sections'];
+
+    /**
+     * How many phone numbers can be added besides the main one.
+     */
+    public const MAX_EXTRA_PHONES = 5;
 
     /**
      * Homepage sections, top to bottom. "limit" is how many items a section shows (null when fixed).
@@ -162,6 +167,7 @@ class Setting extends Model
             'topbar_note' => 'A sister concern of FNF Tourism',
             'topbar_note_url' => 'https://fnftourism.com/',
             'phone' => config('site.phone'),
+            'extra_phones' => [],
             'email' => config('site.email'),
             'address' => config('site.address'),
             'office_hours' => config('site.office_hours'),

@@ -49,10 +49,15 @@ export default function Footer({ destinations = [] }) {
                             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
                             <span className="text-navy-200">{site.address}</span>
                         </li>
-                        <li>
-                            <a href={`tel:${site.phone.replace(/\s|-/g, '')}`} className="flex gap-3 text-sm text-navy-200 hover:text-white">
-                                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" /> {site.phone}
-                            </a>
+                        <li className="flex gap-3 text-sm">
+                            <Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
+                            <div className="space-y-2">
+                                {[site.phone, ...(site.extra_phones ?? [])].map((phone) => (
+                                    <a key={phone} href={`tel:${phone.replace(/\s|-/g, '')}`} className="block text-navy-200 hover:text-white">
+                                        {phone}
+                                    </a>
+                                ))}
+                            </div>
                         </li>
                         <li>
                             <a href={`mailto:${site.email}`} className="flex gap-3 text-sm break-all text-navy-200 hover:text-white">
