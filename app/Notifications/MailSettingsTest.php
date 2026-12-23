@@ -26,7 +26,7 @@ class MailSettingsTest extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return (new BrandedMailMessage)
             ->subject('Test email from '.Setting::general()['site_name'])
             ->greeting('It works!')
             ->line('Your mail settings are correct — this test email was sent successfully.')

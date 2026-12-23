@@ -44,7 +44,7 @@ class ResetAdminPassword extends Notification
     {
         $minutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
 
-        return (new MailMessage)
+        return (new BrandedMailMessage)
             ->subject('Reset your password — '.config('app.name'))
             ->greeting('Hello '.str($notifiable->name)->before(' ').',')
             ->line('We received a request to reset the password of your admin account.')

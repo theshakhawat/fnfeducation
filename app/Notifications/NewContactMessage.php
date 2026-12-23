@@ -27,15 +27,26 @@ class NewContactMessage extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $message = (new MailMessage)
-            ->subject("New message: {$this->contactMessage->subject}")
-            ->greeting('New message from the website')
-            ->line("**{$this->contactMessage->name}** · {$this->contactMessage->phone}".($this->contactMessage->email ? " · {$this->contactMessage->email}" : ''))
-            ->line("**Subject:** {$this->contactMessage->subject}")
-            ->line(Str::limit($this->contactMessage->message, 1000))
+        $contactMessage = $this->contactMessage;
+
+        $message = (new BrandedMailMessage)
+            ->subject("New message: {$contactMessage->subject}")
+            ->badge('New message')
+            ->greeting("{$contactMessage->name} sent you a message")
+            ->line($contactMessage->email
+                ? 'Someone wrote to you from the Contact Us page. Reply to this email to answer them directly.'
+                : 'Someone wrote to you from the Contact Us page. They left no email address, so please answer by phone or WhatsApp.')
+            ->table('Sender', [
+                'Name' => $contactMessage->name,
+                'Phone' => [$contactMessage->phone, BrandedMailMessage::whatsAppUrl($contactMessage->phone)],
+                'Email' => [$contactMessage->email, "mailto:{$contactMessage->email}"],
+                'Subject' => $contactMessage->subject,
+                'Received' => $contactMessage->created_at->timezone(config('site.consultation.timezone'))->format('j M Y, g:i A'),
+            ])
+            ->quote('Message', Str::limit($contactMessage->message, 1000))
             ->action('Open message', url($this->toArray($notifiable)['url']));
 
-        return $this->contactMessage->email ? $message->replyTo($this->contactMessage->email, $this->contactMessage->name) : $message;
+        return $contactMessage->email ? $message->replyTo($contactMessage->email, $contactMessage->name) : $message;
     }
 
     /**

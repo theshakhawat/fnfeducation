@@ -57,25 +57,26 @@ class ConsultationConfirmed extends Notification
         $site = Setting::values();
         $siteName = config('app.name');
 
-        $mail = (new MailMessage)
+        $mail = (new BrandedMailMessage)
             ->subject("Your consultation is confirmed — {$siteName}")
+            ->badge('Confirmed')
             ->greeting('Hello '.str($consultation->full_name)->before(' ').',')
-            ->line('Good news! Your free consultation at our office is **confirmed**.')
-            ->line('**Date:** '.$consultation->preferred_date->format('l, j F Y'))
-            ->line('**Time:** '.date('g:i A', strtotime($consultation->preferred_time)))
-            ->line('**Office:** '.$site['address'])
-            ->line('**Reference:** '.$consultation->reference());
-
-        if ($consultation->country || $consultation->course) {
-            $mail->line('**Topic:** '.collect([$consultation->course?->title, $consultation->country?->name])->filter()->implode(' · '));
-        }
+            ->line('Good news! Your free consultation at our office is confirmed.')
+            ->table('Your visit', [
+                'Date' => $consultation->preferred_date->format('l, j F Y'),
+                'Time' => date('g:i A', strtotime($consultation->preferred_time)),
+                'Office' => $site['address'],
+                'Reference' => $consultation->reference(),
+                'Topic' => collect([$consultation->course?->title, $consultation->country?->name])->filter()->implode(' · '),
+            ]);
 
         if ($this->messageFromOffice) {
-            $mail->line('**Message from our team:**')->line($this->messageFromOffice);
+            $mail->quote('Message from our team', $this->messageFromOffice);
         }
 
-        return $mail
-            ->line('Please bring your academic certificates, transcripts and passport (if you have one). If you can no longer come, call or WhatsApp us on '.$site['phone'].'.')
-            ->salutation("See you soon,\n\n{$siteName}");
+        // Without a button, MailMessage would count these as intro lines and show them above the table.
+        $mail->outroLines = ['Please bring your academic certificates, transcripts and passport (if you have one). If you can no longer come, call or WhatsApp us on '.$site['phone'].'.'];
+
+        return $mail->salutation("See you soon,\n{$siteName}");
     }
 }

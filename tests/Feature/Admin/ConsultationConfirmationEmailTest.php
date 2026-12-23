@@ -88,14 +88,14 @@ class ConsultationConfirmationEmailTest extends TestCase
         $booking = $this->pendingBooking(['admin_note' => 'Secret internal note', 'status' => ConsultationStatus::Confirmed]);
 
         $mail = (new ConsultationConfirmed($booking, 'Ask for Mr. Karim.'))->toMail(new AnonymousNotifiable);
-        $text = implode("\n", $mail->introLines);
+        $text = (string) $mail->render();
 
         $this->assertSame('Your consultation is confirmed — '.config('app.name'), $mail->subject);
         $this->assertStringContainsString('Sunday, 27 December 2026', $text);
         $this->assertStringContainsString('11:30 AM', $text);
         $this->assertStringContainsString($booking->reference(), $text);
         $this->assertStringContainsString('Ask for Mr. Karim.', $text);
-        $this->assertStringNotContainsString('Secret internal note', $text.implode("\n", $mail->outroLines));
+        $this->assertStringNotContainsString('Secret internal note', $text);
     }
 
     public function test_the_quick_confirm_button_also_emails_the_student(): void
