@@ -1,0 +1,65 @@
+# -----------------------------------------------------------------------------
+# FNF Tourism: root .htaccess for shared cPanel hosting
+#
+# Use this when the whole project is uploaded into the domain's document root
+# (e.g. public_html/), so the site's files sit in public_html/public/.
+# Every request is passed to the public/ folder, where Laravel's own
+# public/.htaccess takes over. Nothing outside public/ can be opened in a browser.
+#
+# If you can point the domain's document root straight at the public/ folder
+# (cPanel > Domains > Document Root), do that instead; this file is then not needed.
+# -----------------------------------------------------------------------------
+
+# No folder listings.
+Options -Indexes
+
+# Never serve secrets or project files, even if a rule below is changed.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|jsconfig\.json|boost\.json|.*\.md)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Keep the Authorization header for the app.
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Force HTTPS. Turn on (remove the # from the next two lines) once the SSL
+    # certificate is active in cPanel (SSL/TLS Status > Run AutoSSL).
+    # RewriteCond %{HTTPS} !=on
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Old links that include /public/ go to the clean address (no duplicate pages).
+    RewriteCond %{THE_REQUEST} \s/+public/([^\s?]*) [NC]
+    RewriteRule ^ /%1 [L,R=301,NE]
+
+    # Let cPanel's AutoSSL check the domain (it puts files in .well-known/).
+    RewriteRule ^\.well-known/ - [L]
+
+    # Send everything else to the public/ folder.
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Compress text files.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml application/javascript application/json image/svg+xml
+</IfModule>
+
+# Let browsers cache files that never change. Vite gives built files a new
+# name on every build, so long caching is safe.
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/webp "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    ExpiresByType image/x-icon "access plus 1 month"
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>

@@ -1,0 +1,8 @@
+[23-Dec-2026 02:24:03 UTC] PHP Warning:  Failed loading Zend extension 'opcache.so' (tried: /usr/local/apps/php85/ext/opcache.so (/usr/local/apps/php85/ext/opcache.so: cannot open shared object file: No such file or directory), /usr/local/apps/php85/ext/opcache.so.so (/usr/local/apps/php85/ext/opcache.so.so: cannot open shared object file: No such file or directory)) in Unknown on line 0
+[23-Dec-2026 02:24:03 UTC] PHP Warning:  PHP Startup: session.gc_divisor must be greater than 0 in Unknown on line 0
+[23-Dec-2026 02:24:03 UTC] PHP Warning:  require(/home/fnftour/fnfeducationbd.com/vendor/autoload.php): Failed to open stream: No such file or directory in /home/fnftour/fnfeducationbd.com/artisan on line 10
+[23-Dec-2026 02:24:03 UTC] PHP Warning:  require(/home/fnftour/fnfeducationbd.com/vendor/autoload.php): Failed to open stream: No such file or directory in /home/fnftour/fnfeducationbd.com/artisan on line 10
+[23-Dec-2026 02:24:03 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/fnftour/fnfeducationbd.com/vendor/autoload.php' (include_path='.:/usr/local/apps/php85/lib/php') in /home/fnftour/fnfeducationbd.com/artisan:10
+Stack trace:
+#0 {main}
+  thrown in /home/fnftour/fnfeducationbd.com/artisan on line 10
