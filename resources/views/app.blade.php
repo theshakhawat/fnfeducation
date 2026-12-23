@@ -48,7 +48,8 @@
         <meta property="og:image" content="{{ $general['og_image_url'] }}">
         <meta name="twitter:card" content="summary_large_image">
 
-        @if ($general['google_analytics_id'] && app()->isProduction())
+        {{-- Not on the reset page: its URL holds the secret reset token. --}}
+        @if ($general['google_analytics_id'] && app()->isProduction() && ! request()->routeIs('password.reset'))
             <script async src="https://www.googletagmanager.com/gtag/js?id={{ $general['google_analytics_id'] }}"></script>
             <script>
                 window.dataLayer = window.dataLayer || [];

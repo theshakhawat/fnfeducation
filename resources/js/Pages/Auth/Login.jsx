@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { Lock, Mail } from 'lucide-react';
 import Button from '@/Components/Button';
 import { TextInput } from '@/Components/Form';
@@ -40,15 +40,20 @@ export default function Login() {
                     autoComplete="current-password"
                     required
                 />
-                <label className="flex items-center gap-2 text-sm text-slate-600">
-                    <input
-                        type="checkbox"
-                        checked={data.remember}
-                        onChange={(e) => setData('remember', e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-brand-600 accent-brand-600 focus:ring-brand-500"
-                    />
-                    Remember me
-                </label>
+                <div className="flex items-center justify-between gap-4">
+                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                        <input
+                            type="checkbox"
+                            checked={data.remember}
+                            onChange={(e) => setData('remember', e.target.checked)}
+                            className="h-4 w-4 rounded border-slate-300 text-brand-600 accent-brand-600 focus:ring-brand-500"
+                        />
+                        Remember me
+                    </label>
+                    <Link href="/forgot-password" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+                        Forgot password?
+                    </Link>
+                </div>
                 <Button type="submit" size="lg" pill className="w-full" loading={processing}>
                     Log in
                 </Button>
