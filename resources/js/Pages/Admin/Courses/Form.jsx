@@ -8,7 +8,7 @@ import PageHeader from '@/Components/PageHeader';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { cn } from '@/lib/utils';
 
-const currencies = ['USD', 'GBP', 'CAD', 'AUD', 'EUR', 'NZD', 'MYR'].map((c) => ({ value: c, label: c }));
+const currencies = ['USD', 'GBP', 'CAD', 'AUD', 'EUR', 'NZD', 'MYR', 'SEK', 'DKK'].map((c) => ({ value: c, label: c }));
 
 export default function CourseForm({ course, universities, levels, intakeMonths, featuredCount, maxFeatured }) {
     const editing = !!course;

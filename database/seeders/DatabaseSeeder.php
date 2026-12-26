@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             CountrySeeder::class,
             UniversitySeeder::class,
             CourseSeeder::class,
+            EuropeSeeder::class,
             ConsultationSeeder::class,
             ContactMessageSeeder::class,
             SuccessStorySeeder::class,
