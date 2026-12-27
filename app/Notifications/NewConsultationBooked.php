@@ -44,7 +44,7 @@ class NewConsultationBooked extends Notification
                 'Email' => [$consultation->email, "mailto:{$consultation->email}"],
                 'Last education' => $consultation->last_education,
                 'Result' => $consultation->result,
-                'IELTS' => $consultation->has_ielts ? "Score {$consultation->ielts_score}" : 'Not taken',
+                'Language test' => $consultation->language_test_result,
             ])
             ->table('Study plan', [
                 'Destination' => $consultation->country?->name,

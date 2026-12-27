@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\CourseLevel;
+use App\Enums\LanguageTest;
 use App\Http\Controllers\Concerns\TogglesHomepageFeature;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CourseRequest;
@@ -30,7 +31,8 @@ class CourseController extends Controller
             ->when(($filters['status'] ?? null) === 'featured', fn ($query) => $query->where('is_featured', true))
             ->latest()
             ->paginate(15)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (Course $course): Course => $course->append('language_requirements'));
 
         return Inertia::render('Admin/Courses/Index', [
             'courses' => $courses,
@@ -86,6 +88,7 @@ class CourseController extends Controller
         return [
             'universities' => $this->universityOptions(),
             'levels' => CourseLevel::options(),
+            'languageTests' => LanguageTest::options(),
             'intakeMonths' => CourseRequest::INTAKE_MONTHS,
             ...$this->featuredInfo(Course::class),
         ];

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CourseLevel;
+use App\Enums\LanguageTest;
 use App\Http\Requests\StoreConsultationRequest;
 use App\Models\Consultation;
 use App\Models\Country;
@@ -24,6 +25,7 @@ class ConsultationController extends Controller
         return Inertia::render('BookConsultation', [
             'countries' => Country::active()->orderBy('name')->get(['id', 'name', 'code'])->makeHidden(['flag_url', 'cover_image_url']),
             'levels' => CourseLevel::options(),
+            'languageTests' => LanguageTest::options(),
             'educationLevels' => Consultation::EDUCATION_LEVELS,
             'timeSlots' => Consultation::timeSlots(),
             'selectedCourse' => $course ? [
@@ -46,10 +48,7 @@ class ConsultationController extends Controller
 
     public function store(StoreConsultationRequest $request): RedirectResponse
     {
-        $consultation = Consultation::create([
-            ...$request->validated(),
-            'ielts_score' => $request->validated('ielts_score'),
-        ]);
+        $consultation = Consultation::create($request->safe()->except('has_language_test'));
 
         $consultation->load(['country:id,name', 'course:id,title,university_id', 'course.university:id,name']);
 

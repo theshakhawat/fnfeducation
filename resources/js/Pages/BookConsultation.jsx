@@ -8,8 +8,6 @@ import SiteLayout from '@/Layouts/SiteLayout';
 import { formatTime } from '@/lib/consultations';
 import { cn } from '@/lib/utils';
 
-const ieltsScores = Array.from({ length: 11 }, (_, i) => (4 + i * 0.5).toFixed(1));
-
 const expectations = [
     'A one-to-one session with an experienced counsellor',
     'Course, university and country options that fit your profile',
@@ -25,7 +23,7 @@ function isoWeekday(value) {
 
 const dayNames = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-export default function BookConsultation({ countries, levels, educationLevels, timeSlots, schedule, selectedCourse }) {
+export default function BookConsultation({ countries, levels, educationLevels, languageTests, timeSlots, schedule, selectedCourse }) {
     const { site } = usePage().props;
     const [course, setCourse] = useState(selectedCourse);
 
@@ -38,8 +36,10 @@ export default function BookConsultation({ countries, levels, educationLevels, t
         study_level: selectedCourse?.level ?? '',
         last_education: '',
         result: '',
-        has_ielts: false,
-        ielts_score: '',
+        has_language_test: false,
+        language_test: '',
+        language_test_name: '',
+        language_test_score: '',
         preferred_date: '',
         preferred_time: '',
     });
@@ -47,6 +47,13 @@ export default function BookConsultation({ countries, levels, educationLevels, t
     const closedDay = data.preferred_date && schedule.closedDays.includes(isoWeekday(data.preferred_date));
     const isSlotPast = (slot) => data.preferred_date === schedule.today && slot <= schedule.now;
     const closedNames = schedule.closedDays.map((d) => dayNames[d]).join(', ');
+
+    const languageTest = languageTests.find((test) => test.value === data.language_test);
+
+    const changeLanguageTest = (changes) => {
+        setData((current) => ({ ...current, language_test_name: '', language_test_score: '', ...changes }));
+        clearErrors('language_test', 'language_test_name', 'language_test_score');
+    };
 
     const changeDate = (value) => {
         setData((current) => ({
@@ -191,8 +198,9 @@ export default function BookConsultation({ countries, levels, educationLevels, t
                             required
                         />
                         <div className="sm:col-span-2">
-                            <Label required>Have you taken IELTS?</Label>
-                            <div className="grid max-w-xs grid-cols-2 gap-2" role="radiogroup" aria-label="Have you taken IELTS?">
+                            <Label required>Have you taken a language test?</Label>
+                            <p className="-mt-1 mb-2 text-xs text-navy-500">For example IELTS, TOEFL, Duolingo or PTE, or an MOI certificate.</p>
+                            <div className="grid max-w-xs grid-cols-2 gap-2" role="radiogroup" aria-label="Have you taken a language test?">
                                 {[
                                     { value: true, label: 'Yes' },
                                     { value: false, label: 'No' },
@@ -201,18 +209,13 @@ export default function BookConsultation({ countries, levels, educationLevels, t
                                         key={option.label}
                                         type="button"
                                         role="radio"
-                                        aria-checked={data.has_ielts === option.value}
-                                        onClick={() => {
-                                            setData((current) => ({
-                                                ...current,
-                                                has_ielts: option.value,
-                                                ielts_score: option.value ? current.ielts_score : '',
-                                            }));
-                                            clearErrors('ielts_score');
-                                        }}
+                                        aria-checked={data.has_language_test === option.value}
+                                        onClick={() =>
+                                            option.value !== data.has_language_test && changeLanguageTest({ has_language_test: option.value, language_test: '' })
+                                        }
                                         className={cn(
                                             'h-11 rounded-xl border text-sm font-semibold transition',
-                                            data.has_ielts === option.value
+                                            data.has_language_test === option.value
                                                 ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
                                                 : 'border-slate-200 bg-white text-navy-700 hover:border-brand-300 hover:bg-brand-50',
                                         )}
@@ -221,19 +224,37 @@ export default function BookConsultation({ countries, levels, educationLevels, t
                                     </button>
                                 ))}
                             </div>
-                            <InputError message={errors.has_ielts} />
+                            <InputError message={errors.has_language_test} />
                         </div>
-                        {data.has_ielts && (
-                            <SelectInput
-                                searchable
-                                label="IELTS overall score"
-                                value={data.ielts_score}
-                                onChange={(e) => setData('ielts_score', e.target.value)}
-                                options={ieltsScores.map((score) => ({ value: score, label: score }))}
-                                placeholder="Select your score"
-                                error={errors.ielts_score}
-                                required
-                            />
+                        {data.has_language_test && (
+                            <>
+                                <SelectInput
+                                    searchable
+                                    label="Which test?"
+                                    value={data.language_test}
+                                    onChange={(e) => changeLanguageTest({ language_test: e.target.value })}
+                                    options={languageTests}
+                                    placeholder="Select your test"
+                                    error={errors.language_test}
+                                    required
+                                />
+                                {data.language_test === 'other' && (
+                                    <TextInput
+                                        label="Name of the test"
+                                        value={data.language_test_name}
+                                        onChange={(e) => setData('language_test_name', e.target.value)}
+                                        error={errors.language_test_name}
+                                        maxLength={60}
+                                        required
+                                    />
+                                )}
+                                <LanguageTestScore
+                                    test={languageTest}
+                                    value={data.language_test_score}
+                                    onChange={(e) => setData('language_test_score', e.target.value)}
+                                    error={errors.language_test_score}
+                                />
+                            </>
                         )}
                     </FormSection>
 
@@ -339,4 +360,30 @@ function FormSection({ number, title, children }) {
             <div className="grid gap-5 sm:grid-cols-2">{children}</div>
         </fieldset>
     );
+}
+
+/** The student's score: a number, a level from a list, or free text. An MOI certificate has none. */
+function LanguageTestScore({ test, ...props }) {
+    if (!test || test.value === 'moi') return null;
+
+    if (test.levels.length) {
+        return (
+            <SelectInput
+                searchable
+                label="Your level"
+                options={test.levels.map((level) => ({ value: level, label: level }))}
+                placeholder="Select your level"
+                required
+                {...props}
+            />
+        );
+    }
+
+    if (test.range) {
+        const { min, max, step } = test.range;
+
+        return <TextInput label="Your overall score" type="number" min={min} max={max} step={step} hint={`From ${min} to ${max}.`} required {...props} />;
+    }
+
+    return <TextInput label="Your score or level" maxLength={20} required {...props} />;
 }

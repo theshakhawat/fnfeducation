@@ -171,7 +171,7 @@ class ConsultationConfirmationEmailTest extends TestCase
             'study_level' => 'master',
             'last_education' => "Bachelor's",
             'result' => 'CGPA 3.50',
-            'has_ielts' => false,
+            'has_language_test' => false,
             'preferred_date' => now(config('site.consultation.timezone'))->addDay()->toDateString(),
             'preferred_time' => '11:00',
         ])->assertSessionHasNoErrors()

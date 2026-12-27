@@ -26,7 +26,7 @@ class ConsultationController extends Controller
      */
     private const EXPORT_COLUMNS = [
         'Reference', 'Full name', 'WhatsApp', 'Email', 'Destination', 'Study level', 'Course', 'University',
-        'Last education', 'Result', 'IELTS taken', 'IELTS score', 'Visit date', 'Visit time', 'Status', 'Admin note', 'Booked at',
+        'Last education', 'Result', 'Language test', 'Test score', 'Visit date', 'Visit time', 'Status', 'Admin note', 'Booked at',
     ];
 
     public function index(Request $request): Response
@@ -77,7 +77,7 @@ class ConsultationController extends Controller
         $consultation->load(['country:id,name', 'course:id,title,university_id', 'course.university:id,name,city']);
 
         return Inertia::render('Admin/Consultations/Show', [
-            'consultation' => $consultation,
+            'consultation' => $consultation->append('language_test_result'),
             'statuses' => ConsultationStatus::options(),
             'levels' => CourseLevel::options(),
         ]);
@@ -171,8 +171,8 @@ class ConsultationController extends Controller
             $this->csvText($consultation->course?->university?->name),
             $this->csvText($consultation->last_education),
             $this->csvText($consultation->result),
-            $consultation->has_ielts ? 'Yes' : 'No',
-            $consultation->has_ielts ? (string) $consultation->ielts_score : '',
+            $this->csvText($consultation->language_test?->displayName($consultation->language_test_name) ?? 'Not taken'),
+            $this->csvText($consultation->language_test_score),
             $consultation->preferred_date->format('Y-m-d'),
             date('g:i A', strtotime($consultation->preferred_time)),
             $consultation->status->label(),

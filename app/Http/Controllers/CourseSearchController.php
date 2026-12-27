@@ -33,7 +33,8 @@ class CourseSearchController extends Controller
             ->when($filters['university'] ?? null, fn (Builder $query, $universityId) => $query->where('university_id', $universityId))
             ->latest()
             ->paginate(12)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (Course $course): Course => $course->append('language_requirements'));
 
         return Inertia::render('Courses/Index', [
             'courses' => $courses,

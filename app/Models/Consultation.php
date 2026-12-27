@@ -4,14 +4,16 @@ namespace App\Models;
 
 use App\Enums\ConsultationStatus;
 use App\Enums\CourseLevel;
+use App\Enums\LanguageTest;
 use Carbon\CarbonImmutable;
 use Database\Factories\ConsultationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['full_name', 'phone', 'email', 'country_id', 'course_id', 'study_level', 'last_education', 'result', 'has_ielts', 'ielts_score', 'preferred_date', 'preferred_time', 'status', 'admin_note'])]
+#[Fillable(['full_name', 'phone', 'email', 'country_id', 'course_id', 'study_level', 'last_education', 'result', 'language_test', 'language_test_name', 'language_test_score', 'preferred_date', 'preferred_time', 'status', 'admin_note'])]
 class Consultation extends Model
 {
     /** @use HasFactory<ConsultationFactory> */
@@ -32,8 +34,7 @@ class Consultation extends Model
         return [
             'study_level' => CourseLevel::class,
             'status' => ConsultationStatus::class,
-            'has_ielts' => 'boolean',
-            'ielts_score' => 'decimal:1',
+            'language_test' => LanguageTest::class,
             'preferred_date' => 'date:Y-m-d',
         ];
     }
@@ -54,6 +55,16 @@ class Consultation extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    /**
+     * The student's language test in words, e.g. "Duolingo 120" or "Not taken".
+     *
+     * @return Attribute<string, never>
+     */
+    protected function languageTestResult(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->language_test?->result($this->language_test_score, $this->language_test_name) ?? 'Not taken');
     }
 
     /**

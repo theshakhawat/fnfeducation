@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class BookConsultationTest extends TestCase
@@ -42,8 +43,9 @@ class BookConsultationTest extends TestCase
             'study_level' => 'master',
             'last_education' => "Bachelor's",
             'result' => 'CGPA 3.50',
-            'has_ielts' => true,
-            'ielts_score' => '6.5',
+            'has_language_test' => true,
+            'language_test' => 'ielts',
+            'language_test_score' => '6.5',
             'preferred_date' => '2026-12-22',
             'preferred_time' => '11:00',
             ...$overrides,
@@ -116,7 +118,7 @@ class BookConsultationTest extends TestCase
         $consultation = Consultation::sole();
         $this->assertNull($consultation->course_id);
         $this->assertNull($consultation->email);
-        $this->assertSame('6.5', $consultation->ielts_score);
+        $this->assertSame('IELTS 6.5', $consultation->language_test_result);
         $this->assertSame('2026-12-22', $consultation->preferred_date->toDateString());
         $this->assertSame(ConsultationStatus::Pending, $consultation->status);
     }
@@ -166,23 +168,70 @@ class BookConsultationTest extends TestCase
     {
         $this->post('/book-consultation', [])
             ->assertSessionHasErrors(['full_name', 'phone', 'country_id', 'study_level', 'last_education', 'result', 'preferred_date', 'preferred_time'])
-            ->assertSessionDoesntHaveErrors(['email', 'ielts_score']);
+            ->assertSessionDoesntHaveErrors(['email', 'language_test', 'language_test_score']);
 
         $this->assertDatabaseCount('consultations', 0);
     }
 
-    public function test_ielts_score_is_required_only_when_ielts_taken(): void
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function languageTests(): array
     {
-        $this->post('/book-consultation', $this->validPayload(['ielts_score' => '']))
-            ->assertSessionHasErrors('ielts_score');
+        return [
+            'number score' => [['language_test' => 'toefl', 'language_test_score' => 95], 'TOEFL iBT 95'],
+            'level' => [['language_test' => 'goethe', 'language_test_score' => 'B1'], 'Goethe-Zertifikat B1'],
+            'MOI has no score' => [['language_test' => 'moi', 'language_test_score' => '6.5'], 'MOI certificate'],
+            'test not in the list' => [['language_test' => 'other', 'language_test_name' => 'Tisus', 'language_test_score' => 'Pass'], 'Tisus Pass'],
+            'name of a listed test is ignored' => [['language_test_name' => 'Fake'], 'IELTS 6.5'],
+            'no test taken' => [['has_language_test' => false], 'Not taken'],
+        ];
+    }
 
-        $this->post('/book-consultation', $this->validPayload(['ielts_score' => '6.3']))
-            ->assertSessionHasErrors('ielts_score');
+    /**
+     * @param  array<string, mixed>  $answers
+     */
+    #[DataProvider('languageTests')]
+    public function test_students_can_book_with_any_language_test(array $answers, string $result): void
+    {
+        $this->post('/book-consultation', $this->validPayload($answers))->assertSessionHasNoErrors();
 
-        $this->post('/book-consultation', $this->validPayload(['has_ielts' => false, 'ielts_score' => '7.0']))
-            ->assertSessionHasNoErrors();
+        $consultation = Consultation::sole();
+        $this->assertSame($result, $consultation->language_test_result);
+        if ($result === 'Not taken' || $result === 'MOI certificate') {
+            $this->assertNull($consultation->language_test_score);
+        }
+    }
 
-        $this->assertNull(Consultation::sole()->ielts_score);
+    /**
+     * @return array<string, array{array<string, mixed>, string, string}>
+     */
+    public static function invalidLanguageTests(): array
+    {
+        return [
+            'no test chosen' => [['language_test' => ''], 'language_test', 'Choose the test you have taken.'],
+            'unknown test' => [['language_test' => 'sat'], 'language_test', 'The selected language test is invalid.'],
+            'no score' => [['language_test_score' => ''], 'language_test_score', 'The score field is required.'],
+            'impossible score' => [['language_test_score' => '6.3'], 'language_test_score', 'The IELTS score must be from 1 to 9, in steps of 0.5.'],
+            'other test without a name' => [['language_test' => 'other'], 'language_test_name', 'Write the name of your test.'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $answers
+     */
+    #[DataProvider('invalidLanguageTests')]
+    public function test_incomplete_language_test_answers_are_rejected(array $answers, string $field, string $message): void
+    {
+        $this->post('/book-consultation', $this->validPayload($answers))->assertSessionHasErrors([$field => $message]);
+
+        $this->assertDatabaseEmpty('consultations');
+    }
+
+    public function test_a_malformed_language_test_does_not_crash_the_form(): void
+    {
+        $this->post('/book-consultation', $this->validPayload(['language_test' => ['ielts'], 'language_test_score' => ['6']]))
+            ->assertSessionHasErrors(['language_test', 'language_test_score']);
     }
 
     public function test_invalid_phone_email_and_inactive_country_are_rejected(): void

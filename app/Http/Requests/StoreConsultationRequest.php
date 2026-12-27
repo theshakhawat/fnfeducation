@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\CourseLevel;
+use App\Enums\LanguageTest;
 use App\Models\Consultation;
 use App\Models\Course;
 use App\Rules\BangladeshiPhone;
@@ -23,11 +24,23 @@ class StoreConsultationRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Answers that do not belong to the chosen test are dropped, not saved.
+        $hasTest = $this->boolean('has_language_test');
+        $test = $hasTest ? $this->input('language_test') : null;
+        $score = $this->input('language_test_score');
+
         $this->merge([
             'full_name' => trim((string) $this->input('full_name')),
             'phone' => BangladeshiPhone::clean($this->input('phone')),
             'email' => $this->filled('email') ? trim((string) $this->input('email')) : null,
-            'has_ielts' => $this->boolean('has_ielts'),
+            'has_language_test' => $hasTest,
+            'language_test' => $test,
+            'language_test_name' => $test === LanguageTest::Other->value ? $this->input('language_test_name') : null,
+            'language_test_score' => match (true) {
+                ! $hasTest, $test === LanguageTest::Moi->value => null,
+                is_numeric($score) => (string) $score,
+                default => $score,
+            },
         ]);
 
         // A course chosen with "Book now" decides the destination and study level.
@@ -75,8 +88,22 @@ class StoreConsultationRequest extends FormRequest
             'study_level' => ['required', Rule::enum(CourseLevel::class)],
             'last_education' => ['required', Rule::in(Consultation::EDUCATION_LEVELS)],
             'result' => ['required', 'string', 'max:50'],
-            'has_ielts' => ['required', 'boolean'],
-            'ielts_score' => ['exclude_unless:has_ielts,true', 'required', 'numeric', 'min:0', 'max:9', 'multiple_of:0.5'],
+            'has_language_test' => ['required', 'boolean'],
+            'language_test' => ['nullable', Rule::requiredIf($this->boolean('has_language_test')), Rule::enum(LanguageTest::class)],
+            'language_test_name' => ['nullable', 'required_if:language_test,'.LanguageTest::Other->value, 'string', 'max:60'],
+            'language_test_score' => [
+                'nullable',
+                Rule::requiredIf(filled($this->input('language_test')) && $this->input('language_test') !== LanguageTest::Moi->value),
+                'string',
+                'max:20',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $test = is_string($this->input('language_test')) ? LanguageTest::tryFrom($this->input('language_test')) : null;
+
+                    if (is_string($value) && ($error = $test?->scoreError($value))) {
+                        $fail($error);
+                    }
+                },
+            ],
             'preferred_date' => [
                 'required',
                 'date_format:Y-m-d',
@@ -126,7 +153,8 @@ class StoreConsultationRequest extends FormRequest
             'country_id' => 'country',
             'study_level' => 'study level',
             'last_education' => 'last education',
-            'ielts_score' => 'IELTS score',
+            'language_test' => 'language test',
+            'language_test_score' => 'score',
             'preferred_date' => 'date',
             'preferred_time' => 'time',
         ];
@@ -138,7 +166,8 @@ class StoreConsultationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ielts_score.multiple_of' => 'IELTS scores go in steps of 0.5 (e.g. 6.0, 6.5).',
+            'language_test.required' => 'Choose the test you have taken.',
+            'language_test_name.required_if' => 'Write the name of your test.',
         ];
     }
 

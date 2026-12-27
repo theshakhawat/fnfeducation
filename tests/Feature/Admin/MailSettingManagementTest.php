@@ -249,7 +249,7 @@ class MailSettingManagementTest extends TestCase
             ...Consultation::factory()->make(['country_id' => $country->id])->only(['full_name', 'phone', 'country_id', 'last_education', 'result']),
             'email' => '',
             'study_level' => 'master',
-            'has_ielts' => false,
+            'has_language_test' => false,
             'preferred_date' => now(config('site.consultation.timezone'))->next('Monday')->toDateString(),
             'preferred_time' => '11:00',
         ])->assertSessionHasNoErrors();

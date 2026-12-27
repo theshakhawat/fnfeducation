@@ -38,8 +38,8 @@ class AdminAlertEmailTest extends TestCase
             'country_id' => Country::factory()->create(['name' => 'Canada']),
             'last_education' => 'HSC / A-Level',
             'result' => 'GPA 4.80',
-            'has_ielts' => true,
-            'ielts_score' => 6.5,
+            'language_test' => 'ielts',
+            'language_test_score' => '6.5',
             'preferred_date' => '2026-12-27',
             'preferred_time' => '11:30',
         ]);
@@ -47,7 +47,7 @@ class AdminAlertEmailTest extends TestCase
         $email = $this->deliver(new NewConsultationBooked($booking));
 
         foreach ([$email->getHtmlBody(), $email->getTextBody()] as $body) {
-            foreach ([$booking->reference(), 'Rahim Uddin', '01712345678', 'rahim@example.com', 'Canada', 'HSC / A-Level', 'GPA 4.80', 'Score 6.5', 'Sunday, 27 December 2026', '11:30 AM', "/admin/consultations/{$booking->id}"] as $detail) {
+            foreach ([$booking->reference(), 'Rahim Uddin', '01712345678', 'rahim@example.com', 'Canada', 'HSC / A-Level', 'GPA 4.80', 'IELTS 6.5', 'Sunday, 27 December 2026', '11:30 AM', "/admin/consultations/{$booking->id}"] as $detail) {
                 $this->assertStringContainsString($detail, $body);
             }
         }
@@ -56,13 +56,13 @@ class AdminAlertEmailTest extends TestCase
 
     public function test_details_the_student_left_out_have_no_row(): void
     {
-        $booking = Consultation::factory()->create(['email' => null, 'course_id' => null, 'has_ielts' => false, 'ielts_score' => null]);
+        $booking = Consultation::factory()->create(['email' => null, 'course_id' => null]);
 
         $text = $this->deliver(new NewConsultationBooked($booking))->getTextBody();
 
         $this->assertStringNotContainsString('- Email:', $text);
         $this->assertStringNotContainsString('- Course:', $text);
-        $this->assertStringContainsString('- IELTS: Not taken', $text);
+        $this->assertStringContainsString('- Language test: Not taken', $text);
     }
 
     public function test_visitor_input_is_escaped_and_keeps_its_line_breaks(): void

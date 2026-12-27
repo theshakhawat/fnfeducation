@@ -36,15 +36,14 @@ export default function CourseCard({ course }) {
 
             <dl className="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-navy-50/70 p-3 text-sm">
                 <Fact icon={Clock} label="Duration" value={course.duration} />
-                <Fact icon={Languages} label="IELTS" value={course.ielts_score ? `${course.ielts_score}+` : null} />
                 <Fact
                     icon={CalendarDays}
                     label="Intakes"
                     value={sortMonths(course.intakes)
                         .map((m) => m.slice(0, 3))
                         .join(', ')}
-                    className="col-span-2"
                 />
+                <LanguageTests requirements={course.language_requirements} />
             </dl>
 
             <div className="mt-auto flex items-end justify-between gap-3 pt-5">
@@ -57,6 +56,30 @@ export default function CourseCard({ course }) {
                 </Button>
             </div>
         </article>
+    );
+}
+
+/** Every accepted test; a student needs only one of them. */
+function LanguageTests({ requirements = [] }) {
+    return (
+        <div className="col-span-2 min-w-0">
+            <dt className="flex items-center gap-1 text-xs text-navy-500">
+                <Languages className="h-3.5 w-3.5" /> Language test{requirements.length > 1 && ' (any one)'}
+            </dt>
+            <dd className="mt-0.5 font-medium break-words text-navy-800">
+                {requirements.length ? (
+                    <ul className="flex flex-wrap gap-1.5 pt-0.5">
+                        {requirements.map((requirement) => (
+                            <li key={requirement} className="rounded-md bg-white px-2 py-0.5 text-xs ring-1 ring-navy-100">
+                                {requirement}
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    '—'
+                )}
+            </dd>
+        </div>
     );
 }
 

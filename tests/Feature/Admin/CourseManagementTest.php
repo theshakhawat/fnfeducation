@@ -7,7 +7,9 @@ use App\Models\Course;
 use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CourseManagementTest extends TestCase
@@ -49,7 +51,7 @@ class CourseManagementTest extends TestCase
                 'tuition_fee' => 25000,
                 'currency' => 'gbp',
                 'intakes' => ['January', 'September'],
-                'ielts_score' => 6.5,
+                'language_tests' => [['test' => 'ielts', 'score' => 6.5], ['test' => 'duolingo', 'score' => '120'], ['test' => 'moi', 'score' => '']],
                 'is_active' => true,
             ])
             ->assertRedirect(route('admin.courses.index'));
@@ -58,6 +60,7 @@ class CourseManagementTest extends TestCase
         $this->assertSame(CourseLevel::Master, $course->level);
         $this->assertSame('GBP', $course->currency);
         $this->assertSame(['January', 'September'], $course->intakes);
+        $this->assertSame(['IELTS 6.5+', 'Duolingo 120+', 'MOI certificate'], $course->language_requirements);
     }
 
     public function test_admin_can_update_a_course(): void
@@ -82,7 +85,7 @@ class CourseManagementTest extends TestCase
         $this->assertFalse($course->is_active);
     }
 
-    public function test_validation_rejects_invalid_level_intake_and_ielts(): void
+    public function test_validation_rejects_invalid_level_and_intake(): void
     {
         $university = University::factory()->create();
 
@@ -93,9 +96,78 @@ class CourseManagementTest extends TestCase
                 'level' => 'kindergarten',
                 'currency' => 'USD',
                 'intakes' => ['Smarch'],
-                'ielts_score' => 12,
             ])
-            ->assertSessionHasErrors(['level', 'intakes.0', 'ielts_score']);
+            ->assertSessionHasErrors(['level', 'intakes.0']);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function languageRequirements(): array
+    {
+        return [
+            'TOEFL old scale' => [['test' => 'toefl', 'score' => '90'], 'TOEFL iBT 90+'],
+            'TOEFL new scale' => [['test' => 'toefl', 'score' => '4.5'], 'TOEFL iBT 4.5+'],
+            'whole IELTS band' => [['test' => 'ielts', 'score' => '6'], 'IELTS 6.0+'],
+            'accepted without a minimum' => [['test' => 'pte', 'score' => ''], 'PTE Academic'],
+            'German level' => [['test' => 'goethe', 'score' => 'B2'], 'Goethe-Zertifikat B2'],
+            'a test not in the list' => [['test' => 'other', 'name' => 'Tisus', 'score' => 'Pass'], 'Tisus Pass'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $languageTest
+     */
+    #[DataProvider('languageRequirements')]
+    public function test_admin_can_choose_the_language_test_students_see(array $languageTest, string $shown): void
+    {
+        $course = Course::factory()->create();
+
+        $this->actingAs($this->admin)
+            ->put("/admin/courses/{$course->id}", [...$course->only(['university_id', 'title', 'slug', 'currency']), 'level' => 'master', 'is_active' => true, 'language_tests' => [$languageTest]])
+            ->assertSessionHasNoErrors();
+
+        $this->get('/courses')->assertInertia(fn (Assert $page) => $page->where('courses.data.0.language_requirements', [$shown]));
+    }
+
+    /**
+     * @return array<string, array{mixed, string, string}>
+     */
+    public static function invalidLanguageTests(): array
+    {
+        return [
+            'unknown test' => [[['test' => 'sat']], 'language_tests.0.test', 'The selected test is invalid.'],
+            'score too high' => [[['test' => 'ielts', 'score' => '12']], 'language_tests.0.score', 'The IELTS score must be from 1 to 9, in steps of 0.5.'],
+            'score between steps' => [[['test' => 'duolingo', 'score' => '113']], 'language_tests.0.score', 'The Duolingo score must be from 10 to 160, in steps of 5.'],
+            'unknown level' => [[['test' => 'jlpt', 'score' => 'N9']], 'language_tests.0.score', 'Choose a JLPT level from the list.'],
+            'same test twice' => [[['test' => 'pte', 'score' => '58'], ['test' => 'pte', 'score' => '65']], 'language_tests.1.test', 'This test is already in the list.'],
+            'other test without a name' => [[['test' => 'other', 'score' => 'B2']], 'language_tests.0.name', 'Write the name of the test.'],
+            'not a list' => ['ielts', 'language_tests', 'The language tests field must be an array.'],
+        ];
+    }
+
+    #[DataProvider('invalidLanguageTests')]
+    public function test_wrong_language_tests_are_rejected(mixed $languageTests, string $field, string $message): void
+    {
+        $this->actingAs($this->admin)
+            ->post('/admin/courses', ['university_id' => University::factory()->create()->id, 'title' => 'MSc', 'level' => 'master', 'currency' => 'USD', 'language_tests' => $languageTests])
+            ->assertSessionHasErrors([$field => $message]);
+
+        $this->assertDatabaseEmpty('courses');
+    }
+
+    public function test_saved_ielts_scores_survive_the_change_to_language_tests(): void
+    {
+        $migration = require glob(database_path('migrations/*_replace_ielts_score_with_language_tests_on_courses_table.php'))[0];
+        $withIelts = Course::factory()->create();
+        $without = Course::factory()->create(['language_tests' => null]);
+
+        $migration->down();
+        DB::table('courses')->where('id', $withIelts->id)->update(['ielts_score' => 6]);
+        $migration->up();
+
+        $this->assertSame(['IELTS 6.0+'], $withIelts->fresh()->language_requirements);
+        $this->assertSame([], $without->fresh()->language_requirements);
     }
 
     public function test_admin_can_delete_a_course(): void

@@ -61,7 +61,7 @@ export default function CoursesIndex({ courses, filters, levels, universities, f
                             <Th>Level</Th>
                             <Th>Duration</Th>
                             <Th>Tuition / year</Th>
-                            <Th>IELTS</Th>
+                            <Th>Language test</Th>
                             <Th>Status</Th>
                             <Th>Show on homepage</Th>
                             <Th className="text-right">Actions</Th>
@@ -80,7 +80,9 @@ export default function CoursesIndex({ courses, filters, levels, universities, f
                                     </Td>
                                     <Td className="whitespace-nowrap">{course.duration || '—'}</Td>
                                     <Td className="whitespace-nowrap">{formatMoney(course.tuition_fee, course.currency)}</Td>
-                                    <Td>{course.ielts_score ?? '—'}</Td>
+                                    <Td>
+                                        <p className="max-w-48 text-xs">{course.language_requirements.join(', ') || '—'}</p>
+                                    </Td>
                                     <Td>
                                         <ActiveBadge active={course.is_active} />
                                     </Td>

@@ -103,7 +103,7 @@ export default function ConsultationShow({ consultation, statuses, levels, canEm
                                 <Detail label="Study level" value={levelLabel[consultation.study_level]} />
                                 <Detail label="Last education" value={consultation.last_education} />
                                 <Detail label="Result" value={consultation.result} />
-                                <Detail label="IELTS" value={consultation.has_ielts ? `Yes — ${consultation.ielts_score}` : 'Not taken'} />
+                                <Detail label="Language test" value={consultation.language_test_result} />
                             </dl>
                         </CardBody>
                     </Card>

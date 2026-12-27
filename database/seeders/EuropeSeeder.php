@@ -398,6 +398,8 @@ class EuropeSeeder extends Seeder
         ]);
 
         foreach ($data['courses'] as [$title, $level, $duration, $tuitionFee]) {
+            $ielts = $data['ielts'][$level->value] ?? null;
+
             Course::firstOrCreate(['slug' => Str::slug("{$title} {$data['name']}")], [
                 'university_id' => $university->id,
                 'title' => $title,
@@ -406,7 +408,7 @@ class EuropeSeeder extends Seeder
                 'tuition_fee' => $tuitionFee,
                 'currency' => $data['currency'] ?? $countryData['currency'],
                 'intakes' => $countryData['intakes'],
-                'ielts_score' => $data['ielts'][$level->value] ?? null,
+                'language_tests' => $ielts ? [['test' => 'ielts', 'name' => null, 'score' => number_format($ielts, 1)]] : [],
                 'description' => "{$title} at {$data['name']}, taught in English in {$data['city']}, {$countryData['name']}. Fees and entry requirements can change every year, so please confirm them with our counsellors before you apply.",
                 'is_active' => true,
             ]);

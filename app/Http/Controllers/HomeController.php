@@ -46,7 +46,8 @@ class HomeController extends Controller
                 ->whereHas('university', fn (Builder $query) => $query->where('is_active', true))
                 ->with(['university:id,name,city,country_id', 'university.country:id,name,code'])
                 ->limit(Course::MAX_FEATURED)
-                ->get() : [],
+                ->get()
+                ->append('language_requirements') : [],
             'stories' => $shows('stories')
                 ? SuccessStory::active()->featured()->with('country:id,name,code')->limit(SuccessStory::MAX_FEATURED)->get()
                 : [],

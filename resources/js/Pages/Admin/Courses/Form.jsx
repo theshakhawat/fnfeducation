@@ -4,13 +4,14 @@ import Button from '@/Components/Button';
 import Card, { CardBody, CardHeader } from '@/Components/Card';
 import { InputError, Label, SelectInput, TextArea, TextInput, Toggle } from '@/Components/Form';
 import { FeaturedFields } from '@/Components/HomepageFeature';
+import LanguageTestFields from '@/Components/LanguageTestFields';
 import PageHeader from '@/Components/PageHeader';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { cn } from '@/lib/utils';
 
 const currencies = ['USD', 'GBP', 'CAD', 'AUD', 'EUR', 'NZD', 'MYR', 'SEK', 'DKK'].map((c) => ({ value: c, label: c }));
 
-export default function CourseForm({ course, universities, levels, intakeMonths, featuredCount, maxFeatured }) {
+export default function CourseForm({ course, universities, levels, languageTests, intakeMonths, featuredCount, maxFeatured }) {
     const editing = !!course;
 
     const { data, setData, post, put, processing, errors } = useForm({
@@ -22,7 +23,7 @@ export default function CourseForm({ course, universities, levels, intakeMonths,
         tuition_fee: course?.tuition_fee ?? '',
         currency: course?.currency ?? 'USD',
         intakes: course?.intakes ?? [],
-        ielts_score: course?.ielts_score ?? '',
+        language_tests: course?.language_tests ?? [],
         description: course?.description ?? '',
         is_active: course?.is_active ?? true,
         is_featured: course?.is_featured ?? false,
@@ -91,16 +92,7 @@ export default function CourseForm({ course, universities, levels, intakeMonths,
                             onChange={(e) => setData('duration', e.target.value)}
                             error={errors.duration}
                             placeholder="e.g. 1 year"
-                        />
-                        <TextInput
-                            label="IELTS score"
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            max="9"
-                            value={data.ielts_score}
-                            onChange={(e) => setData('ielts_score', e.target.value)}
-                            error={errors.ielts_score}
+                            className="sm:col-span-2"
                         />
                         <TextInput
                             label="Tuition fee (per year)"
@@ -118,6 +110,13 @@ export default function CourseForm({ course, universities, levels, intakeMonths,
                             options={currencies}
                             error={errors.currency}
                             required
+                        />
+                        <LanguageTestFields
+                            tests={languageTests}
+                            value={data.language_tests}
+                            onChange={(value) => setData('language_tests', value)}
+                            errors={errors}
+                            className="sm:col-span-2"
                         />
                         <div className="sm:col-span-2">
                             <Label>Intakes</Label>

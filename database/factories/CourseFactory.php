@@ -31,7 +31,7 @@ class CourseFactory extends Factory
             'tuition_fee' => fake()->numberBetween(8000, 45000),
             'currency' => fake()->randomElement(['USD', 'GBP', 'CAD', 'AUD', 'EUR']),
             'intakes' => fake()->randomElements(['January', 'May', 'September'], 2),
-            'ielts_score' => fake()->randomElement([5.5, 6.0, 6.5, 7.0]),
+            'language_tests' => [['test' => 'ielts', 'name' => null, 'score' => fake()->randomElement(['5.5', '6.0', '6.5', '7.0'])]],
             'description' => fake()->paragraph(),
             'is_active' => true,
         ];
