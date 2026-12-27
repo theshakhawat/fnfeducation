@@ -18,8 +18,9 @@ export default function Toast() {
         setToasts((current) => [...current, ...next.map((toast) => ({ ...toast, id: ++counter.current }))]);
     };
 
-    // Every Inertia visit produces a new page object, so this runs once per response.
-    useEffect(() => push(page.props.flash), [page]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Runs once per response that sends flash messages. Partial reloads (polling, deferred
+    // props) keep the old flash object, so they do not show the same message again.
+    useEffect(() => push(page.props.flash), [page.props.flash]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const dismiss = (id) => setToasts((current) => current.filter((toast) => toast.id !== id));
 

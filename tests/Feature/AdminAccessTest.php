@@ -18,6 +18,7 @@ class AdminAccessTest extends TestCase
     {
         return [
             'dashboard' => ['/admin'],
+            'visitors' => ['/admin/visitors'],
             'admins' => ['/admin/users'],
             'countries' => ['/admin/countries'],
             'universities' => ['/admin/universities'],

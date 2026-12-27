@@ -47,6 +47,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     /* Admin panel — every account is an admin */
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', Admin\DashboardController::class)->name('dashboard');
+        Route::get('visitors', [Admin\VisitorController::class, 'index'])->name('visitors.index');
+        Route::delete('visitors', [Admin\VisitorController::class, 'destroyAll'])->name('visitors.destroy-all');
+        Route::get('visitors/{visitor}', [Admin\VisitorController::class, 'show'])->name('visitors.show');
         Route::resource('users', Admin\UserController::class)->except('show');
         Route::patch('countries/{country}/featured', [Admin\CountryController::class, 'toggleFeatured'])->name('countries.featured');
         Route::resource('countries', Admin\CountryController::class)->except('show');

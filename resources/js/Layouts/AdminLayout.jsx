@@ -22,6 +22,7 @@ import {
     SlidersHorizontal,
     Share2,
     Users,
+    ChartNoAxesColumn,
     X,
 } from 'lucide-react';
 import Dropdown from '@/Components/Dropdown';
@@ -34,7 +35,10 @@ import { cn, initials } from '@/lib/utils';
 const navigation = [
     {
         heading: 'Overview',
-        items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true }],
+        items: [
+            { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+            { label: 'Visitors', href: '/admin/visitors', icon: ChartNoAxesColumn },
+        ],
     },
     {
         heading: 'Management',

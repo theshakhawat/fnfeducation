@@ -11,6 +11,7 @@ use App\Models\Country;
 use App\Models\Course;
 use App\Models\SuccessStory;
 use App\Models\University;
+use App\Support\VisitorStatistics;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,7 +35,7 @@ class DashboardController extends Controller
         '12m' => ['label' => '12 months', 'months' => 12, 'bucket' => 'month'],
     ];
 
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, VisitorStatistics $visitorStatistics): Response
     {
         $range = array_key_exists($request->query('range'), self::RANGES) ? $request->query('range') : '30d';
         $timezone = config('site.consultation.timezone');
@@ -56,6 +57,9 @@ class DashboardController extends Controller
         $completed = $inPeriod()->where('status', ConsultationStatus::Completed)->count();
         $cancelled = $inPeriod()->where('status', ConsultationStatus::Cancelled)->count();
 
+        $visitors = $visitorStatistics->uniqueVisitors($start);
+        $previousVisitors = $visitorStatistics->uniqueVisitors($previousStart, $start->subSecond());
+
         return Inertia::render('Admin/Dashboard', [
             'range' => $range,
             'ranges' => collect(self::RANGES)->map(fn (array $item, string $key): array => ['value' => $key, 'label' => $item['label']])->values(),
@@ -70,7 +74,11 @@ class DashboardController extends Controller
                 'messages' => ContactMessage::query()->where('created_at', '>=', $start->utc())->count(),
                 'completed' => $completed,
                 'completion_rate' => ($bookings - $cancelled) > 0 ? (int) round($completed / ($bookings - $cancelled) * 100) : null,
+                'visitors' => $visitors,
+                'previous_visitors' => $previousVisitors,
+                'visitors_change' => VisitorStatistics::percentChange($visitors, $previousVisitors),
             ],
+            'visitorCountries' => $visitorStatistics->countries($start, 5),
             'trend' => $this->trend($inPeriod()->pluck('created_at'), $start, $now, $config['bucket']),
             'byStatus' => $this->countBy($inPeriod(), 'status', collect(ConsultationStatus::cases())->mapWithKeys(fn (ConsultationStatus $s) => [$s->value => $s->label()])),
             'byLevel' => $this->countBy($inPeriod(), 'study_level', collect(CourseLevel::cases())->mapWithKeys(fn (CourseLevel $l) => [$l->value => $l->label()])),

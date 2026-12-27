@@ -48,6 +48,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether this account can open the admin panel: any account that is switched on.
+     */
+    public function isAdmin(): bool
+    {
+        return (bool) $this->is_active;
+    }
+
+    /**
      * Mark this admin's unread notifications about one admin page (e.g. a booking) as read.
      */
     public function markNotificationsReadFor(string $url): void

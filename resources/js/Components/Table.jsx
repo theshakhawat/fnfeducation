@@ -25,8 +25,12 @@ export function TBody({ children }) {
     return <tbody className="divide-y divide-slate-100">{children}</tbody>;
 }
 
-export function Tr({ children, className }) {
-    return <tr className={cn('transition-colors hover:bg-brand-50/40', className)}>{children}</tr>;
+export function Tr({ children, className, ...props }) {
+    return (
+        <tr className={cn('transition-colors hover:bg-brand-50/40', className)} {...props}>
+            {children}
+        </tr>
+    );
 }
 
 export function Td({ children, className }) {

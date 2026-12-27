@@ -18,10 +18,13 @@ import {
     MessageCircle,
     Table2,
     Trophy,
+    Users,
     X,
 } from 'lucide-react';
 import Badge from '@/Components/Badge';
 import Card, { CardHeader } from '@/Components/Card';
+import { BarList, niceMax } from '@/Components/Charts';
+import CountryFlag from '@/Components/CountryFlag';
 import EmptyState from '@/Components/EmptyState';
 import PageHeader from '@/Components/PageHeader';
 import AdminLayout from '@/Layouts/AdminLayout';
@@ -62,6 +65,7 @@ export default function Dashboard({
     latestMessages,
     content,
     statuses,
+    visitorCountries,
 }) {
     const [changing, setChanging] = useState(null);
     const statusLabel = Object.fromEntries(statuses.map((s) => [s.value, s.label]));
@@ -124,7 +128,15 @@ export default function Dashboard({
             )}
 
             {/* Key numbers */}
-            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
+                <Kpi
+                    label={`Website visitors · ${rangeLabel}`}
+                    value={kpis.visitors}
+                    icon={Users}
+                    href="/admin/visitors"
+                    tone="sky"
+                    footer={<Change percent={kpis.visitors_change} previous={kpis.previous_visitors} noun="visitors" />}
+                />
                 <Kpi
                     label={`Bookings · ${rangeLabel}`}
                     value={kpis.bookings}
@@ -235,8 +247,22 @@ export default function Dashboard({
                 </Card>
             </div>
 
-            {/* Destinations, levels, messages */}
-            <div className="mt-6 grid gap-6 lg:grid-cols-3">
+            {/* Visitor countries, destinations, levels, messages */}
+            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+                <Card>
+                    <CardHeader title="Visitors by country" description={`Website visitors · ${rangeLabel}`} action={<ViewAll href="/admin/visitors" />} />
+                    <BarList
+                        items={visitorCountries.map((country) => ({
+                            value: country.code ?? country.name,
+                            label: country.name,
+                            total: country.total,
+                            icon: <CountryFlag code={country.code} />,
+                            href: country.code ? `/admin/visitors?country=${country.code}` : undefined,
+                        }))}
+                        empty="No visitors in this period"
+                    />
+                </Card>
+
                 <Card>
                     <CardHeader title="Top destinations" description={`Most requested · ${rangeLabel}`} />
                     <BarList
@@ -324,9 +350,9 @@ function Kpi({ label, value, icon: Icon, href, tone, footer }) {
 }
 
 /** Change against the previous period, with an arrow and a word so it never relies on colour. */
-function Change({ percent, previous }) {
+function Change({ percent, previous, noun = 'bookings' }) {
     if (percent === null) {
-        return <span>No bookings in the previous period</span>;
+        return <span>No {noun} in the previous period</span>;
     }
     if (percent === 0) {
         return <span>Same as the previous period ({previous})</span>;
@@ -344,14 +370,6 @@ function Change({ percent, previous }) {
             <span>vs previous period ({previous})</span>
         </span>
     );
-}
-
-/** A clean round maximum for the y-axis, e.g. 7 → 8, 23 → 25. */
-function niceMax(value) {
-    if (value <= 4) return 4;
-    const magnitude = 10 ** Math.floor(Math.log10(value));
-    const step = [1, 2, 2.5, 5, 10].map((s) => s * magnitude).find((s) => s * 4 >= value);
-    return step * 4;
 }
 
 function TrendCard({ trend, rangeLabel, total }) {
@@ -469,46 +487,6 @@ function TrendCard({ trend, rangeLabel, total }) {
                 </div>
             )}
         </Card>
-    );
-}
-
-/** Horizontal bars with the number at the end; each row can link to the filtered list. */
-function BarList({ items, empty, hideZero = false }) {
-    const shown = hideZero ? items.filter((item) => item.total > 0) : items;
-    const max = Math.max(...items.map((item) => item.total), 1);
-
-    if (!shown.length || shown.every((item) => item.total === 0)) {
-        return <EmptyState icon={BarChart3} title={empty} />;
-    }
-
-    return (
-        <ul className="space-y-4 p-4 sm:p-6">
-            {shown.map((item) => {
-                const row = (
-                    <>
-                        <div className="flex items-center justify-between gap-3 text-sm">
-                            <span className="truncate font-medium text-slate-700 group-hover:text-brand-700">{item.label}</span>
-                            <span className="font-semibold text-slate-900 tabular-nums">{item.total}</span>
-                        </div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
-                            <div className={cn('h-full rounded-full', item.barClass ?? 'bg-brand-500')} style={{ width: `${(item.total / max) * 100}%` }} />
-                        </div>
-                    </>
-                );
-
-                return (
-                    <li key={item.value}>
-                        {item.href ? (
-                            <Link href={item.href} className="group block">
-                                {row}
-                            </Link>
-                        ) : (
-                            row
-                        )}
-                    </li>
-                );
-            })}
-        </ul>
     );
 }
 
